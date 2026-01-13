@@ -1,0 +1,98 @@
+{
+  "name": "Promotion: Black Friday 2024",
+  "track": "Track A: The Promotion Challenge",
+  "workflow": [
+    {
+      "step": 1,
+      "action": "DISCOVERY",
+      "description": "Fetch the unique ID for the 'VIP' customer group",
+      "api": {
+        "operation": "QUERY",
+        "name": "customerGroups",
+        "variables": {
+          "options": {
+            "filter": {
+              "name": {
+                "eq": "VIP"
+              }
+            }
+          }
+        },
+        "output_mapping": {
+          "vipGroupId": "$.items[0].id"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "action": "EXECUTION",
+      "description": "Create the Black Friday promotion with conditional logic and discount action",
+      "api": {
+        "operation": "MUTATION",
+        "name": "createPromotion",
+        "variables": {
+          "input": {
+            "enabled": true,
+            "couponCode": "BF2024",
+            "translations": [
+              {
+                "languageCode": "en",
+                "name": "Black Friday 2024",
+                "description": "15% discount for VIPs on orders over $100"
+              }
+            ],
+            "conditions": [
+              {
+                "code": "minimum_order_amount",
+                "arguments": [
+                  {
+                    "name": "amount",
+                    "value": "10000"
+                  },
+                  {
+                    "name": "taxInclusive",
+                    "value": "true"
+                  }
+                ]
+              },
+              {
+                "code": "customer_group",
+                "arguments": [
+                  {
+                    "name": "customerGroupId",
+                    "value": "{{steps[1].outputs.vipGroupId}}"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "code": "order_percentage_discount",
+                "arguments": [
+                  {
+                    "name": "discount",
+                    "value": "15"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "semantic_mappings": {
+    "User_Intent:OrderTotal_Above_100": {
+      "api_literal": "minimum_order_amount",
+      "transformation": "CurrencyInCents (e.g., $100 * 100 = 10000)"
+    },
+    "User_Intent:Discount_15_Percent": {
+      "api_literal": "order_percentage_discount",
+      "transformation": "FloatValue (e.g., 15.0)"
+    },
+    "User_Intent:VIP_Group": {
+      "api_literal": "customer_group",
+      "transformation": "QueryLookup (Search name='VIP' to get ID)"
+    }
+  }
+}
